@@ -364,3 +364,61 @@ a.carte.act:hover{transform:translateY(-4px);box-shadow:0 18px 40px rgba(2,57,12
 .legal h2:first-child{margin-top:0}
 .legal .grille-2{margin:8px 0 18px}
 .a-completer{background:var(--peche);color:#9A3D00;font-weight:700;padding:1px 8px;border-radius:6px;white-space:nowrap}
+/* accueil : mosaïque en plans brisés (fondus, sans cadres) */
+.hero-mosaique{overflow:hidden}
+.mosaique{position:relative;display:block;background:none;padding:0;margin:0 0 58px -7vw;-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 16%,#000 100%);mask-image:linear-gradient(90deg,transparent 0,#000 16%,#000 100%)}
+.mosaique .tuile{position:absolute;background:#01244F;transition:filter .4s,z-index 0s}
+.mosaique .t1{left:0.00%;top:0.00%;width:34.00%;height:60.00%;clip-path:polygon(0.00% 0.00%,100.00% 0.00%,86.26% 86.50%,0.00% 100.00%);--g:0.0%}
+.mosaique .t2{left:30.12%;top:0.00%;width:38.88%;height:50.92%;clip-path:polygon(9.97% 0.00%,100.00% 0.00%,88.21% 100.00%,0.00% 84.61%);--g:88.2%}
+.mosaique .t3{left:63.86%;top:0.00%;width:36.14%;height:57.13%;clip-path:polygon(14.23% 0.00%,100.00% 0.00%,100.00% 82.27%,0.00% 100.00%);--g:0.0%}
+.mosaique .t4{left:0.00%;top:51.90%;width:29.33%;height:48.10%;clip-path:polygon(0.00% 16.84%,100.00% 0.00%,85.24% 100.00%,0.00% 100.00%);--g:0.0%}
+.mosaique .t5{left:25.00%;top:43.08%;width:39.42%;height:56.92%;clip-path:polygon(13.00% 0.00%,100.00% 13.77%,88.79% 100.00%,0.00% 100.00%);--g:0.0%}
+.mosaique .t6{left:60.00%;top:47.00%;width:40.00%;height:53.00%;clip-path:polygon(9.65% 19.11%,100.00% 0.00%,100.00% 100.00%,0.00% 100.00%);--g:0.0%}
+.tuile>img{filter:saturate(1.32) contrast(1.1) brightness(1.07)}
+.tuile:hover{z-index:3}.tuile:hover>img{filter:saturate(1.45) contrast(1.12) brightness(1.12)}
+.tuile:after{background:linear-gradient(180deg,rgba(2,57,121,0) 62%,rgba(2,30,70,.72) 100%)}
+.mosaique .tuile-nom{left:calc(12px + 4%);right:auto;max-width:78%}
+.mosaique .t1 .tuile-nom{bottom:18%}.mosaique .t2 .tuile-nom{bottom:20%;left:calc(12px + 8%)}.mosaique .t3 .tuile-nom{bottom:22%;left:calc(12px + 6%)}
+.mosaique .t4 .tuile-nom,.mosaique .t6 .tuile-nom{bottom:14px}.mosaique .t5 .tuile-nom{bottom:14px;left:calc(12px + 4%)}
+.coutures{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:4}
+.coutures line{stroke:#023979;stroke-width:5;vector-effect:non-scaling-stroke;stroke-linecap:round}
+.coutures line.eclat{stroke:var(--o);stroke-width:3}
+.mosaique:after{content:"";position:absolute;inset:0;z-index:5;pointer-events:none;background:radial-gradient(120% 90% at 70% 40%,rgba(255,255,255,0) 55%,rgba(2,57,121,.45) 100%)}
+@media (max-width:1080px){.mosaique{display:block}}
+@media (max-width:900px){
+ .mosaique{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(2,170px);gap:0;margin:0 0 54px;padding:0;-webkit-mask-image:linear-gradient(180deg,transparent 0,#000 12%,#000 88%,transparent 100%);mask-image:linear-gradient(180deg,transparent 0,#000 12%,#000 88%,transparent 100%)}
+ .mosaique .tuile{position:relative;left:auto;top:auto;width:auto;height:auto;margin:0 -7%;clip-path:polygon(14% 0,100% 0,86% 100%,0 100%)}
+ .mosaique .tuile:nth-child(3n+1){margin-left:0;clip-path:polygon(0 0,100% 0,86% 100%,0 100%)}
+ .mosaique .tuile:nth-child(3n){margin-right:0;clip-path:polygon(14% 0,100% 0,100% 100%,0 100%)}
+ .mosaique .tuile .tuile-nom{bottom:12px;left:calc(8px + 12%)}
+ .mosaique .tuile:nth-child(3n+1) .tuile-nom{left:10px}
+ .coutures{display:none}
+}
+@media (max-width:600px){
+ .mosaique{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(3,130px)}
+ .mosaique .tuile,.mosaique .tuile:nth-child(3n+1),.mosaique .tuile:nth-child(3n){margin:0 -6%;clip-path:polygon(14% 0,100% 0,86% 100%,0 100%)}
+ .mosaique .tuile:nth-child(odd){margin-left:0;clip-path:polygon(0 0,100% 0,86% 100%,0 100%)}
+ .mosaique .tuile:nth-child(even){margin-right:0;clip-path:polygon(14% 0,100% 0,100% 100%,0 100%)}
+ .mosaique .tuile .tuile-nom{left:calc(6px + 12%)}.mosaique .tuile:nth-child(odd) .tuile-nom{left:8px}
+}
+/* mosaïque dynamique : les photos défilent en fondu et glissent lentement */
+.mosaique{-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 12%,#000 100%);mask-image:linear-gradient(90deg,transparent 0,#000 12%,#000 100%)}
+.mosaique .t1 .tuile-nom,.mosaique .t4 .tuile-nom{left:calc(12px + 22%)}
+.tuile{--d:0s}.tuile.t2{--d:-3.1s}.tuile.t3{--d:-6.4s}.tuile.t4{--d:-1.7s}.tuile.t5{--d:-4.8s}.tuile.t6{--d:-8.2s}
+.tuile>img{animation:defile 11s ease-in-out infinite alternate;animation-delay:var(--d)}
+.tuile>img.alt{position:absolute;inset:0;opacity:0}
+.tuile.n2>img.alt{animation:defile 11s ease-in-out infinite alternate,fondu2 12s ease-in-out infinite;animation-delay:var(--d),var(--d)}
+.tuile.n3>img.a2{animation:defile 11s ease-in-out infinite alternate,fondu3 18s ease-in-out infinite;animation-delay:var(--d),calc(var(--d) - 12s)}
+.tuile.n3>img.a3{animation:defile 11s ease-in-out infinite alternate,fondu3 18s ease-in-out infinite;animation-delay:var(--d),calc(var(--d) - 6s)}
+@keyframes defile{from{transform:scale(1.14) translate(-3.5%,1%)}to{transform:scale(1.14) translate(3.5%,-1%)}}
+@keyframes fondu2{0%,42%{opacity:0}50%,92%{opacity:1}100%{opacity:0}}
+@keyframes fondu3{0%,28%{opacity:0}36%,61%{opacity:1}69%,100%{opacity:0}}
+.tuile:hover>img{transform:scale(1.2)}
+@media (prefers-reduced-motion:reduce){.tuile>img,.tuile>img.alt{animation:none}}
+@media (max-width:900px){.mosaique .t1 .tuile-nom,.mosaique .t4 .tuile-nom{left:10px}.mosaique .t4 .tuile-nom{left:calc(8px + 12%)}}
+@media (max-width:600px){.mosaique .t4 .tuile-nom{left:calc(6px + 12%)}.mosaique .t1 .tuile-nom{left:8px}}
+.mosaique{margin-left:-2vw}
+.mosaique .t4 .tuile-nom{left:calc(10px + 16%);max-width:74%}
+@media (max-width:1080px){.mosaique{margin-left:0;-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 7%,#000 100%);mask-image:linear-gradient(90deg,transparent 0,#000 7%,#000 100%)}.mosaique .tuile-nom{font-size:13px}.mosaique .t1 .tuile-nom{left:calc(10px + 12%)}.mosaique .t4 .tuile-nom{left:calc(8px + 8%);max-width:86%}}
+@media (max-width:900px){.mosaique{-webkit-mask-image:linear-gradient(180deg,transparent 0,#000 12%,#000 88%,transparent 100%);mask-image:linear-gradient(180deg,transparent 0,#000 12%,#000 88%,transparent 100%)}.mosaique .t1 .tuile-nom{left:10px}.mosaique .t4 .tuile-nom{left:calc(8px + 12%);max-width:78%}}
+@media (max-width:600px){.mosaique .t4 .tuile-nom{left:calc(6px + 12%)}.mosaique .t1 .tuile-nom{left:8px}}
