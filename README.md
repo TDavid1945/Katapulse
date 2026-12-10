@@ -4,4 +4,4 @@ Site vitrine de Katapulse (anciennement KM Fleet) : SAV engins, formation techni
 
 Site statique (HTML et CSS), publié avec GitHub Pages.
 
-Vidéo de présentation : `assets/video/katapulse.mp4` (1 min, 5,6 Mo, sans son).
+Vidéo de présentation : `assets/video/katapulse.mp4` (1 min, 6,6 Mo, musique originale libre de droits).
