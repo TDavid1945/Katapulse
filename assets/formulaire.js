@@ -1,6 +1,6 @@
 // Formulaire de contact, commun aux pages FR (contact.html) et EN (en/index.html).
 {
-const ADRESSE='katservice@katapulse.com'; // adresse qui reçoit les demandes : la changer ici suffit pour l'envoi
+const ADRESSE='kmfleet2021@gmail.com'; // adresse qui reçoit les demandes : la changer ici suffit pour l'envoi
 const ENVOI='https://formsubmit.co/ajax/'+ADRESSE; // service d'envoi : la 1re demande reçue contient un lien d'activation à cliquer
 const EN=document.documentElement.lang==='en';
 const T=EN?{
