@@ -422,3 +422,13 @@ a.carte.act:hover{transform:translateY(-4px);box-shadow:0 18px 40px rgba(2,57,12
 @media (max-width:1080px){.mosaique{margin-left:0;-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 7%,#000 100%);mask-image:linear-gradient(90deg,transparent 0,#000 7%,#000 100%)}.mosaique .tuile-nom{font-size:13px}.mosaique .t1 .tuile-nom{left:calc(10px + 12%)}.mosaique .t4 .tuile-nom{left:calc(8px + 8%);max-width:86%}}
 @media (max-width:900px){.mosaique{-webkit-mask-image:linear-gradient(180deg,transparent 0,#000 12%,#000 88%,transparent 100%);mask-image:linear-gradient(180deg,transparent 0,#000 12%,#000 88%,transparent 100%)}.mosaique .t1 .tuile-nom{left:10px}.mosaique .t4 .tuile-nom{left:calc(8px + 12%);max-width:78%}}
 @media (max-width:600px){.mosaique .t4 .tuile-nom{left:calc(6px + 12%)}.mosaique .t1 .tuile-nom{left:8px}}
+/* menu mobile accessible au clavier */
+@media (max-width:900px){#menu{display:block;position:absolute;right:4vw;top:24px;width:30px;height:30px;margin:0;opacity:0;pointer-events:none}#menu:focus-visible+.burger{outline:3px solid var(--o);border-radius:6px}}
+/* mosaïque : noms toujours lisibles sur les photos claires et dans le fondu mobile */
+.mosaique .tuile:after{background:linear-gradient(180deg,rgba(2,57,121,0) 40%,rgba(2,30,70,.85) 100%)}
+.tuile-nom{text-shadow:0 1px 3px rgba(0,20,50,.9),0 0 10px rgba(0,20,50,.7)}
+.mosaique .t1 .tuile-nom{max-width:62%}
+@media (max-width:900px){.mosaique{-webkit-mask-image:linear-gradient(180deg,transparent 0,#000 12%);mask-image:linear-gradient(180deg,transparent 0,#000 12%)}.mosaique .t1 .tuile-nom{max-width:78%}}
+/* très petits écrans */
+@media (max-width:360px){.grille-4,.methode{grid-template-columns:1fr}}
+.carte.act{scroll-margin-top:100px}

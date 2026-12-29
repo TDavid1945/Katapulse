@@ -18,7 +18,7 @@
  <div class="wrap entete-in">
   <a class="logo" href="index.html"><img src="assets/logo/katapulse_couleur.svg" alt="Katapulse, Votre Solution Performante"></a>
   <input type="checkbox" id="menu" aria-label="Menu"><label for="menu" class="burger"><span></span><span></span><span></span></label>
-  <nav><a href="index.html">Accueil</a><a href="activites.html">Activités</a><a href="formation.html">Formation</a><a href="flotte.html">Télématique</a><a href="references.html">Références</a><a href="a-propos.html">À propos</a><a href="contact.html" class=actif>Contact</a><a class="lang" href="en/index.html" lang="en">EN</a></nav>
+  <nav><a href="index.html">Accueil</a><a href="activites.html">Activités</a><a href="formation.html">Formation</a><a href="flotte.html">Télématique</a><a href="references.html">Références</a><a href="a-propos.html">À propos</a><a href="contact.html" class=actif>Contact</a><a class="lang" href="en/index.html#contact" lang="en">EN</a></nav>
  </div>
 </header>
 <main>
@@ -34,10 +34,10 @@
   <button class="btn btn-o" type="submit" id="envoi">Envoyer la demande</button>
   <p class="etat" id="etat" role="status" aria-live="polite"></p>
   <div class="secours" id="secours" hidden>
-   <p><b>L'envoi automatique n'a pas abouti.</b> Votre demande n'est pas perdue : envoyez-la par l'un de ces moyens.</p>
+   <p><b>L'envoi automatique n'a pas abouti.</b> Votre demande n'est pas perdue : envoyez-la par l'un de ces moyens.</p>
    <textarea id="recap" rows="7" readonly></textarea>
    <div class="secours-btns"><button type="button" class="btn btn-b" id="copier">Copier le message</button><a class="btn btn-ligne-b" id="parMail" href="mailto:katservice@katapulse.com">Ouvrir ma messagerie</a><a class="btn btn-ligne-b" id="parWa" href="https://wa.me/14384599585" target="_blank" rel="noopener">Envoyer sur WhatsApp</a></div>
-   <p class="note">Adresse : katservice@katapulse.com · WhatsApp : +1 438 459 9585 (Canada), +237 656 494 273 (Cameroun)</p>
+   <p class="note">Adresse : katservice@katapulse.com · WhatsApp : +1 438 459 9585 (Canada), +237 656 494 273 (Cameroun)</p>
   </div>
   <p class="note">* Champs obligatoires. Votre demande arrive directement à katservice@katapulse.com.</p>
  </form>
@@ -47,42 +47,7 @@
   <div class="carte bleue"><span class="cap">E-mail</span><a href="mailto:katservice@katapulse.com">katservice@katapulse.com</a><span class="cap" style="margin-top:14px">Site</span><span>www.katapulse.com</span></div>
  </div>
 </div></section>
-<script>
-{
-const ADRESSE='katservice@katapulse.com';
-const ENVOI='https://formsubmit.co/ajax/'+ADRESSE; // service d'envoi : la 1re demande reçue contient un lien d'activation à cliquer
-const fo=document.getElementById('f'),etat=document.getElementById('etat'),b=document.getElementById('envoi'),sec=document.getElementById('secours');
-function texte(f){return ['Nom : '+f.get('nom'),'Entreprise : '+(f.get('entreprise')||'-'),'E-mail : '+f.get('email'),'Téléphone : '+(f.get('telephone')||'-'),'Pays : '+(f.get('pays')||'-'),'Activité : '+f.get('activite'),'',f.get('message')].join('\n');}
-function secours(f){
- const sujet='Demande '+f.get('activite')+' - '+(f.get('entreprise')||f.get('nom')),t=texte(f);
- document.getElementById('recap').value=t;
- document.getElementById('parMail').href='mailto:'+ADRESSE+'?subject='+encodeURIComponent(sujet)+'&body='+encodeURIComponent(t);
- document.getElementById('parWa').href='https://wa.me/14384599585?text='+encodeURIComponent('Bonjour Katapulse,\n\n'+t);
- sec.hidden=false;etat.className='etat';etat.textContent='';
-}
-document.getElementById('copier').addEventListener('click',async e=>{
- const r=document.getElementById('recap');
- try{await navigator.clipboard.writeText(r.value);e.target.textContent='Message copié';}
- catch(x){r.select();e.target.textContent='Sélectionné : faites Ctrl+C';}
-});
-fo.addEventListener('submit',async ev=>{
- ev.preventDefault();
- if(!fo.checkValidity()){fo.reportValidity();etat.className='etat ko';etat.textContent='Merci de remplir les champs obligatoires et de cocher la case.';return;}
- const f=new FormData(fo);
- if(f.get('_honey'))return;
- sec.hidden=true;b.disabled=true;etat.className='etat';etat.textContent='Envoi en cours...';
- const corps={'Nom':f.get('nom'),'Entreprise':f.get('entreprise'),'E-mail':f.get('email'),'Téléphone':f.get('telephone'),'Pays':f.get('pays'),'Activité':f.get('activite'),'Message':f.get('message'),
-  _subject:'Demande '+f.get('activite')+' - www.katapulse.com',_replyto:f.get('email'),_template:'table',_captcha:'false'};
- try{
-  const r=await fetch(ENVOI,{method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json'},body:JSON.stringify(corps)});
-  const d=await r.json().catch(()=>({}));
-  if(r.ok&&String(d.success)==='true'){fo.reset();etat.className='etat ok';etat.textContent='Merci, votre demande est envoyée. Nous vous répondons rapidement.';}
-  else throw new Error('refus');
- }catch(x){secours(f);}
- b.disabled=false;
-});
-}
-</script>
+<script src="assets/formulaire.js"></script>
 </main>
 <footer class="pied">
  <div class="frise" aria-hidden="true"><img src="assets/picto/eng_camion.png" alt=""><img src="assets/picto/chargeuse.png" alt=""><img src="assets/picto/eng_pelle.png" alt=""><img src="assets/picto/eng_jumbo.png" alt=""><img src="assets/picto/eng_chariot.png" alt=""><img src="assets/picto/tractopelle.png" alt=""><img src="assets/picto/reach_stacker.png" alt=""><img src="assets/picto/foreuse.png" alt=""><img src="assets/picto/concasseur.png" alt=""><img src="assets/picto/reach_truck.png" alt=""><img src="assets/picto/eng_camion.png" alt=""><img src="assets/picto/eng_pelle.png" alt=""></div>
