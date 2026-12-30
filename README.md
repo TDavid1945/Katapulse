@@ -13,3 +13,5 @@ Marketing (`marketing.html`) : réalisations et kit de marque dans `assets/marke
 Décor de fin d'année : `assets/saison.js`, actif du 1er décembre au 6 janvier.
 
 Vidéo de présentation : `assets/video/katapulse.mp4` (74 s, 1280 x 720, 14 Mo ; étiquette « Canada » modifiée vers 0:59).
+
+Vidéo Noélys : `assets/video/noelys.mp4` (90 s, 1280 x 720, 14 Mo, données simulées).
