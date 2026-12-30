@@ -4,4 +4,6 @@ Site vitrine de Katapulse (anciennement KM Fleet) : SAV engins, formation techni
 
 Site statique (HTML et CSS), publié avec GitHub Pages.
 
+Noélys (en développement) : pages `noelys.html` et `en/noelys.html`, visuels dans `assets/noelys/`.
+
 Vidéo de présentation : `assets/video/katapulse.mp4` (vidéo Katapulse d'origine, 58 s, Full HD, 14 Mo ; deux visages floutés au début ; étiquette « Canada » modifiée vers 0:44).
