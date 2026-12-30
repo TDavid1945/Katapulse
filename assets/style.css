@@ -632,11 +632,12 @@ a.carte.act:hover{transform:translateY(-4px);box-shadow:0 18px 40px rgba(2,57,12
 .ecran img{width:100%;height:auto}
 @media (max-width:360px){.ac-simcarte{min-width:0}#ac-sims{grid-template-columns:minmax(0,1fr)}}
 /* Noélys : page produit */
+.noe-video{max-width:1000px;margin:0 auto}.noe-video video{width:100%;height:auto;aspect-ratio:16/9;display:block}
 .noe-som{background:#fff;border-bottom:1px solid rgba(2,57,121,.12)}
 .noe-som .wrap{display:flex;gap:6px 26px;flex-wrap:wrap;padding-top:14px;padding-bottom:14px}
 .noe-som a{color:var(--b);font-weight:700;font-size:15px;padding:6px 0;border-bottom:2px solid transparent}
 .noe-som a:hover,.noe-som a:focus-visible{border-color:var(--o)}
-#conduite,#composants,#plateforme,#service,#avancement{scroll-margin-top:80px}
+#video,#conduite,#composants,#plateforme,#service,#avancement{scroll-margin-top:80px}
 .trajet{list-style:none;margin:40px 0 0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:40px 0}
 .trajet>li{position:relative;padding:28px 26px 0 0;border-top:3px dashed var(--b)}
 .trajet>li:before{content:"";position:absolute;top:-11px;left:0;width:18px;height:18px;border-radius:50%;background:var(--o);border:4px solid #fff;box-shadow:0 0 0 2px var(--o)}
