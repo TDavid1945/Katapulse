@@ -1,0 +1,3 @@
+prive/donnees/
+prive/contenu/*/*
+!prive/contenu/*/.gitkeep
