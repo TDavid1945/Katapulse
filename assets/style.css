@@ -667,3 +667,7 @@ a.carte.act:hover{transform:translateY(-4px);box-shadow:0 18px 40px rgba(2,57,12
 .extrait h3{margin:0 0 6px;color:var(--b);font-size:24px}.extrait p{margin:0 0 14px;color:var(--txt);font-size:18px}
 .extrait ul{margin:0;padding-left:20px;color:var(--txt);display:grid;gap:8px}.extrait li::marker{color:var(--o)}
 @media (max-width:900px){.extraits{gap:48px}.extrait,.extrait:nth-child(even){grid-template-columns:1fr;gap:18px}.extrait:nth-child(even) a{order:0}}
+/* Noélys : marques visées */
+.noe-marques{list-style:none;margin:30px 0 34px;padding:0;display:flex;flex-wrap:wrap;justify-content:center;gap:10px 34px}
+.noe-marques li{color:var(--b);font-weight:800;font-size:22px;border-bottom:3px solid var(--o);padding-bottom:3px}
+#marques .note{margin-top:28px}
