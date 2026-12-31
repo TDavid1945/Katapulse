@@ -54,16 +54,34 @@ class Essai(unittest.TestCase):
     def test_parcours(self):
         # Premier accès : le code est exigé
         admin = Client()
-        base = dict(nom="Admin", email="admin@exemple.com", mdp="motdepasse-admin", mdp2="motdepasse-admin")
+        base = dict(nom="Admin", email="admin@exemple.com", identifiant="Chef-1")
         self.assertIn("code ne correspond pas", admin.poster("/installation", code="faux", **base)[2].decode())
         code = (self.d / "donnees/CODE-INSTALLATION.txt").read_text()
         self.assertEqual(admin.poster("/installation", code=code, **base)[0], 303)
         self.assertFalse((self.d / "donnees/CODE-INSTALLATION.txt").exists())
         self.assertNotIn("installation", admin.lire("/installation")[2].decode().lower())
 
+        # Entrée sans mot de passe : identifiant, puis lien à usage unique
+        def liens(): return re.findall(r"/entrer\?jeton=\w+", self.mails.read_text()) if self.mails.exists() else []
+        a2 = Client()
+        self.assertEqual(a2.poster("/connexion", email="inconnu", mdp="")[1]["Location"], "/connexion")
+        self.assertEqual(liens(), [])
+        self.assertEqual(a2.poster("/connexion", email="chef-1", mdp="")[1]["Location"], "/connexion")
+        self.assertEqual(a2.lire("/admin")[1]["Location"], "/connexion")  # l'identifiant seul n'ouvre rien
+        self.assertIn("incorrect", a2.poster("/connexion", email="chef-1", mdp="chef-1")[2].decode())
+        l, = liens(); j = l.split("=")[1]
+        self.assertIn(j, (self.d / "donnees/LIEN-ADMINISTRATEUR.txt").read_text())
+        self.assertEqual(a2.lire(l)[0], 200); self.assertEqual(a2.lire("/admin")[0], 303)  # ouvrir le lien ne le consomme pas
+        self.assertEqual(Client().lire(l.replace("entrer", "mot-de-passe"))[0], 403)
+        self.assertEqual(a2.poster("/entrer", l, jeton=j)[1]["Location"], "/admin")
+        self.assertEqual(a2.lire("/admin")[0], 200)
+        self.assertEqual(Client().lire(l)[0], 403)
+        self.assertFalse((self.d / "donnees/LIEN-ADMINISTRATEUR.txt").exists())
+        self.assertIn("pas encore en ligne", a2.lire("/espace/noelys")[2].decode())
+
         # Visiteur : rien n'est lisible
         v = Client()
-        for c in ("/fichier/epc/manuel.pdf", "/espace/epc", "/admin"):
+        for c in ("/fichier/epc/manuel.pdf", "/espace/epc", "/espace/noelys", "/admin"):
             s, h, d = v.lire(c); self.assertEqual((s, h["Location"]), (303, "/connexion"), c); self.assertNotIn(b"0123", d)
 
         # Demande : validée, protégée, une seule en attente
@@ -78,7 +96,7 @@ class Essai(unittest.TestCase):
         self.assertNotIn("<script>", t); self.assertIn("Awa &lt;script&gt;", t)
 
         # Avant validation, aucune connexion possible
-        self.assertIn("incorrect", v.poster("/connexion", email="awa@exemple.com", mdp="")[2].decode())
+        v.poster("/connexion", email="awa@exemple.com", mdp=""); self.assertEqual(len(liens()), 1)
 
         # Acceptation par l'administrateur, puis mot de passe par lien à usage unique
         n = re.search(r'name="id" value="(\d+)"', t)[1]
@@ -95,6 +113,7 @@ class Essai(unittest.TestCase):
         self.assertEqual(awa.lire("/fichier/academy/cours.html")[2], b"<p>cours</p>")
         self.assertEqual(awa.lire("/fichier/epc/manuel.pdf")[0], 403)
         self.assertEqual(awa.lire("/espace/epc")[0], 403)
+        self.assertEqual(awa.lire("/espace/noelys")[0], 403)
         self.assertEqual(awa.lire("/admin")[0], 403)
         self.assertEqual(awa.poster("/admin/compte", "/", id="2", epc="1", choix="enregistrer")[0], 403)
         for c in ("../secret.txt", "..%2fsecret.txt", "%2e%2e/epc/manuel.pdf", "../../donnees/espace.db", ".gitkeep", "%00"):
@@ -129,7 +148,7 @@ class Essai(unittest.TestCase):
 
         # Mot de passe oublié : même réponse, courriel seulement au vrai compte
         avant = self.mails.read_text().count("Votre mot de passe")
-        for m in ("inconnu@exemple.com", "awa@exemple.com"): self.assertEqual(Client().poster("/oubli", email=m)[1]["Location"], "/connexion")
+        for m in ("inconnu@exemple.com", "admin@exemple.com", "awa@exemple.com"): self.assertEqual(Client().poster("/oubli", email=m)[1]["Location"], "/connexion")
         self.assertEqual(self.mails.read_text().count("Votre mot de passe"), avant + 1)
 
         # Suppression, puis limite d'essais de connexion

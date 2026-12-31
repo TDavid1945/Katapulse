@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-const ESPACES = ['epc' => 'EPC & Manuels', 'academy' => 'Academy'];
+const ESPACES = ['epc' => 'EPC & Manuels', 'academy' => 'Academy', 'noelys' => 'Noélys'];
 const JOUR = 86400;
 define('DONNEES', getenv('ESPACE_DONNEES') ?: __DIR__ . '/donnees');
 define('CONTENU', getenv('ESPACE_CONTENU') ?: __DIR__ . '/contenu');
@@ -36,13 +36,14 @@ function bdd(): PDO {
     $b->exec('PRAGMA busy_timeout=5000');
     $b->exec("CREATE TABLE IF NOT EXISTS comptes(id INTEGER PRIMARY KEY, email TEXT UNIQUE NOT NULL, nom TEXT NOT NULL,
         societe TEXT NOT NULL DEFAULT '', tel TEXT NOT NULL DEFAULT '', admin INTEGER NOT NULL DEFAULT 0,
-        mdp TEXT, version INTEGER NOT NULL DEFAULT 1, epc INTEGER NOT NULL DEFAULT 0, academy INTEGER NOT NULL DEFAULT 0,
+        identifiant TEXT UNIQUE, mdp TEXT, version INTEGER NOT NULL DEFAULT 1,
+        epc INTEGER NOT NULL DEFAULT 0, academy INTEGER NOT NULL DEFAULT 0, noelys INTEGER NOT NULL DEFAULT 0,
         actif INTEGER NOT NULL DEFAULT 1, cree INTEGER NOT NULL, vu INTEGER);
       CREATE TABLE IF NOT EXISTS demandes(id INTEGER PRIMARY KEY, email TEXT NOT NULL, nom TEXT NOT NULL, societe TEXT NOT NULL,
-        tel TEXT NOT NULL, motif TEXT NOT NULL, epc INTEGER NOT NULL, academy INTEGER NOT NULL,
+        tel TEXT NOT NULL, motif TEXT NOT NULL, epc INTEGER NOT NULL, academy INTEGER NOT NULL, noelys INTEGER NOT NULL,
         etat TEXT NOT NULL DEFAULT 'attente', cree INTEGER NOT NULL, traite INTEGER);
       CREATE UNIQUE INDEX IF NOT EXISTS une_attente ON demandes(email) WHERE etat='attente';
-      CREATE TABLE IF NOT EXISTS liens(empreinte TEXT PRIMARY KEY, compte INTEGER NOT NULL, expire INTEGER NOT NULL);
+      CREATE TABLE IF NOT EXISTS liens(empreinte TEXT PRIMARY KEY, compte INTEGER NOT NULL, usage TEXT NOT NULL, expire INTEGER NOT NULL);
       CREATE TABLE IF NOT EXISTS essais(cle TEXT NOT NULL, quand INTEGER NOT NULL)");
     return $b;
 }
@@ -68,13 +69,25 @@ function courriel(string $a, string $sujet, string $texte): bool {
     return @mail($a, mb_encode_mimeheader($sujet, 'UTF-8'), $texte, $entetes);
 }
 
-/** Lien personnel à usage unique pour choisir son mot de passe. */
-function lien(int $compte, int $duree): string {
+/** Lien personnel à usage unique : « mot-de-passe » pour le choisir, « entrer » pour se connecter sans mot de passe. */
+function lien(int $compte, int $duree, string $usage = 'mot-de-passe'): string {
     global $config;
     $jeton = bin2hex(random_bytes(32));
-    sql('DELETE FROM liens WHERE compte=? OR expire<?', [$compte, time()]);
-    sql('INSERT INTO liens VALUES(?,?,?)', [hash('sha256', $jeton), $compte, time() + $duree]);
-    return $config['adresse'] . '/mot-de-passe?jeton=' . $jeton;
+    sql('DELETE FROM liens WHERE (compte=? AND usage=?) OR expire<?', [$compte, $usage, time()]);
+    sql('INSERT INTO liens VALUES(?,?,?,?)', [hash('sha256', $jeton), $compte, $usage, time() + $duree]);
+    return $config['adresse'] . "/$usage?jeton=" . $jeton;
+}
+
+function compteDuLien(string $jeton, string $usage): ?array {
+    return ligne('SELECT c.* FROM liens l JOIN comptes c ON c.id=l.compte WHERE l.empreinte=? AND l.usage=? AND l.expire>? AND c.actif=1',
+        [hash('sha256', $jeton), $usage, time()]);
+}
+
+/** Envoie un lien d'entrée valable 15 minutes. Celui de l'administrateur est aussi lisible chez l'hébergeur, si l'e-mail se perd. */
+function envoyerEntree(array $c): void {
+    $l = lien($c['id'], 900, 'entrer');
+    if ($c['admin']) { $f = DONNEES . '/LIEN-ADMINISTRATEUR.txt'; file_put_contents($f, $l); chmod($f, 0600); }
+    courriel($c['email'], 'Votre lien de connexion Katapulse', "Bonjour {$c['nom']},\n\nPour entrer, ouvrez ce lien dans les 15 minutes :\n$l\n\nSi vous n’avez rien demandé, ignorez ce message.");
 }
 
 // ---------- Session ----------
@@ -246,9 +259,10 @@ if (!ligne('SELECT id FROM comptes WHERE admin=1')) {
         if (trop('installation' . ip(), 10, 3600)) $err = 'Trop d’essais. Réessayez dans une heure.';
         elseif (!hash_equals(trim((string)file_get_contents($fc)), champ('code'))) $err = 'Ce code ne correspond pas.';
         elseif (!filter_var($email, FILTER_VALIDATE_EMAIL)) $err = 'Cette adresse e-mail n’est pas valide.';
-        elseif (!($err = motDePasseValide(brut('mdp'), brut('mdp2')))) {
-            sql('INSERT INTO comptes(email,nom,admin,mdp,epc,academy,cree) VALUES(?,?,1,?,1,1,?)',
-                [$email, champ('nom') ?: 'Administrateur', password_hash(brut('mdp'), PASSWORD_DEFAULT), time()]);
+        elseif (!preg_match('/^[a-z0-9._-]{4,40}$/', mb_strtolower(champ('identifiant')))) $err = 'L’identifiant doit contenir 4 à 40 lettres ou chiffres, sans espace.';
+        else {
+            sql('INSERT INTO comptes(email,identifiant,nom,admin,epc,academy,noelys,cree) VALUES(?,?,?,1,1,1,1,?)',
+                [$email, mb_strtolower(champ('identifiant')), champ('nom') ?: 'Administrateur', time()]);
             unlink($fc);
             ouvrir(ligne('SELECT * FROM comptes WHERE admin=1'));
             aller('/admin');
@@ -257,8 +271,7 @@ if (!ligne('SELECT id FROM comptes WHERE admin=1')) {
     page('Créer le compte administrateur', '<p>Le code se trouve chez votre hébergeur, dans le fichier <b>prive/donnees/CODE-INSTALLATION.txt</b>.</p>'
         . erreur($err) . '<form method="post" action="/installation">' . jeton() . saisie('code', 'Code d’installation', 'text', 'required autocomplete="off"')
         . saisie('nom', 'Votre nom') . saisie('email', 'Votre e-mail (il recevra les demandes)', 'email')
-        . saisie('mdp', 'Mot de passe (10 caractères au moins)', 'password', 'required autocomplete="new-password"')
-        . saisie('mdp2', 'Répéter le mot de passe', 'password', 'required autocomplete="new-password"') . '<button class="btn">Créer le compte</button></form>');
+        . saisie('identifiant', 'Votre identifiant de connexion') . '<button class="btn">Créer le compte</button></form><p class="note">Pas de mot de passe : vous tapez votre identifiant, puis vous ouvrez le lien reçu par e-mail.</p>');
 }
 
 if (preg_match('~^/fichier/([a-z]+)/(.+)$~', $chemin, $r)) envoyerFichier($r[1], $r[2]);
@@ -267,7 +280,7 @@ switch ($chemin) {
 
 case '/':
     $m = moi();
-    if (!$m) page('Espaces réservés', '<p>Les espaces <b>EPC &amp; Manuels</b> et <b>Academy</b> sont ouverts aux personnes autorisées par Katapulse.</p><p class="boutons"><a class="btn" href="/demande">Demander un accès</a><a class="btn clair" href="/connexion">Se connecter</a></p>');
+    if (!$m) page('Espaces réservés', '<p>Les espaces <b>EPC &amp; Manuels</b>, <b>Academy</b> et <b>Noélys</b> sont ouverts aux personnes autorisées par Katapulse.</p><p class="boutons"><a class="btn" href="/demande">Demander un accès</a><a class="btn clair" href="/connexion">Se connecter</a></p>');
     $h = '';
     foreach (ESPACES as $k => $t) {
         $ok = $m['admin'] || $m[$k];
@@ -276,11 +289,13 @@ case '/':
     }
     page('Bonjour ' . $m['nom'], '<div class="grille">' . $h . '</div>', true);
 
-case '/espace/epc': case '/espace/academy':
+case '/espace/epc': case '/espace/academy': case '/espace/noelys':
     $k = substr($chemin, 8);
     $m = moi();
     if (!$m) aller('/connexion');
     if (!$m['admin'] && !$m[$k]) arret(403, 'Votre compte ne donne pas accès à cet espace.');
+    if ($k === 'noelys') page('Noélys', empty($config['noelys']) ? '<p>Le portail Noélys n’est pas encore en ligne.</p>'
+        : '<p><a class="btn" href="' . e($config['noelys']) . '" target="_blank" rel="noopener">Ouvrir le portail Noélys</a></p>');
     $h = '';
     foreach (elements($k) as $x) {
         $url = "/fichier/$k/" . implode('/', array_map('rawurlencode', explode('/', $x['fichier'])));
@@ -302,8 +317,8 @@ case '/demande':
         elseif (!array_sum($d)) $err = 'Choisissez au moins un espace.';
         else {
             // Une seule demande en attente par adresse ; la réponse affichée reste la même.
-            $s = sql('INSERT OR IGNORE INTO demandes(email,nom,societe,tel,motif,epc,academy,cree) VALUES(?,?,?,?,?,?,?,?)',
-                [$email, champ('nom'), champ('societe'), champ('tel', 40), champ('motif', 1000), $d['epc'], $d['academy'], time()]);
+            $s = sql('INSERT OR IGNORE INTO demandes(email,nom,societe,tel,motif,epc,academy,noelys,cree) VALUES(?,?,?,?,?,?,?,?,?)',
+                [$email, champ('nom'), champ('societe'), champ('tel', 40), champ('motif', 1000), $d['epc'], $d['academy'], $d['noelys'], time()]);
             if ($s->rowCount())
                 foreach (sql('SELECT email FROM comptes WHERE admin=1 AND actif=1')->fetchAll() as $a)
                     courriel($a['email'], 'Nouvelle demande d’accès', "Une personne demande un accès aux espaces réservés de Katapulse.\n\nNom : " . champ('nom')
@@ -328,19 +343,38 @@ case '/connexion':
     if (moi()) aller('/');
     $err = null;
     if ($post) {
-        $email = mb_strtolower(champ('email'));
+        $email = mb_strtolower(champ('email')); // e-mail ou identifiant
         if (trop('co' . ip() . $email, 6, 900) || trop('co' . ip(), 30, 900)) $err = 'Trop d’essais. Réessayez dans 15 minutes.';
         else {
-            $c = ligne('SELECT * FROM comptes WHERE email=? AND actif=1', [$email]);
+            $c = ligne('SELECT * FROM comptes WHERE (email=? OR identifiant=?) AND actif=1', [$email, $email]);
+            if (brut('mdp') === '') { // sans mot de passe : lien par e-mail, et même réponse que le compte existe ou non
+                if ($c && !trop('entree' . $c['id'], 5, 3600)) envoyerEntree($c);
+                $_SESSION['info'] = 'Si un compte existe, un lien de connexion vient d’être envoyé à son adresse e-mail. Il est valable 15 minutes.';
+                aller('/connexion');
+            }
             // Même durée de calcul que le compte existe ou non.
             $ok = password_verify(brut('mdp'), $c['mdp'] ?? '$2y$10$D75vK9Fvq5NRdm5hNhh/sOvzgA4LSIRI6.hQEh0p3F7vIJqNtRxhW');
             if ($ok && $c && $c['mdp']) { ouvrir($c); aller($c['admin'] ? '/admin' : '/'); }
-            $err = 'E-mail ou mot de passe incorrect.';
+            $err = 'Identifiant ou mot de passe incorrect.';
         }
     }
-    page('Se connecter', erreur($err) . '<form method="post">' . jeton() . saisie('email', 'E-mail', 'email', 'required autocomplete="username"')
-        . saisie('mdp', 'Mot de passe', 'password', 'required autocomplete="current-password"') . '<button class="btn">Se connecter</button></form>'
+    page('Se connecter', erreur($err) . '<form method="post">' . jeton() . saisie('email', 'E-mail ou identifiant', 'text', 'required autocomplete="username" autocapitalize="none" spellcheck="false"')
+        . saisie('mdp', 'Mot de passe (laisser vide pour recevoir un lien par e-mail)', 'password', 'autocomplete="current-password"') . '<button class="btn">Se connecter</button></form>'
         . '<p><a href="/oubli">Mot de passe oublié</a> · <a href="/demande">Demander un accès</a></p>');
+
+case '/entrer':
+    // Le lien affiche un bouton : un antivirus qui ouvre le lien ne le consomme pas.
+    $j = $post ? brut('jeton') : (is_string($_GET['jeton'] ?? null) ? $_GET['jeton'] : '');
+    header('Referrer-Policy: no-referrer');
+    $c = compteDuLien($j, 'entrer');
+    if (!$c) arret(403, 'Ce lien a expiré ou a déjà servi. Demandez-en un nouveau sur la page de connexion.');
+    if ($post) {
+        if (!sql('DELETE FROM liens WHERE empreinte=?', [hash('sha256', $j)])->rowCount()) arret(403, 'Ce lien a déjà servi.');
+        if ($c['admin']) @unlink(DONNEES . '/LIEN-ADMINISTRATEUR.txt');
+        ouvrir($c);
+        aller($c['admin'] ? '/admin' : '/');
+    }
+    page('Entrer', '<p>Compte : <b>' . e($c['nom']) . '</b></p><form method="post" action="/entrer">' . jeton() . '<input type="hidden" name="jeton" value="' . e($j) . '"><button class="btn">Entrer</button></form>');
 
 case '/deconnexion':
     if (!$post) aller('/');
@@ -349,7 +383,7 @@ case '/deconnexion':
 case '/oubli':
     if ($post) {
         $email = mb_strtolower(champ('email'));
-        if (!trop('oubli' . ip(), 5, 3600) && ($c = ligne('SELECT * FROM comptes WHERE email=? AND actif=1', [$email])))
+        if (!trop('oubli' . ip(), 5, 3600) && ($c = ligne('SELECT * FROM comptes WHERE email=? AND actif=1 AND admin=0', [$email])))
             courriel($c['email'], 'Votre mot de passe Katapulse', "Bonjour {$c['nom']},\n\nPour choisir un nouveau mot de passe, ouvrez ce lien dans l’heure :\n"
                 . lien($c['id'], 3600) . "\n\nSi vous n’avez rien demandé, ignorez ce message.");
         $_SESSION['info'] = 'Si un compte existe à cette adresse, un lien vient d’y être envoyé.';
@@ -360,7 +394,7 @@ case '/oubli':
 case '/mot-de-passe':
     $j = $post ? brut('jeton') : (is_string($_GET['jeton'] ?? null) ? $_GET['jeton'] : '');
     header('Referrer-Policy: no-referrer');
-    $c = ligne('SELECT c.* FROM liens l JOIN comptes c ON c.id=l.compte WHERE l.empreinte=? AND l.expire>? AND c.actif=1', [hash('sha256', $j), time()]);
+    $c = compteDuLien($j, 'mot-de-passe');
     if (!$c) arret(403, 'Ce lien a expiré ou a déjà servi. Demandez-en un nouveau avec « Mot de passe oublié ».');
     $err = null;
     if ($post && !($err = motDePasseValide(brut('mdp'), brut('mdp2')))) {
@@ -406,17 +440,17 @@ case '/admin/demande':
         aller('/admin');
     }
     if (brut('choix') !== 'accepter') aller('/admin');
-    $epc = (int)(brut('epc') === '1'); $ac = (int)(brut('academy') === '1');
-    if (!$epc && !$ac) { $_SESSION['info'] = 'Cochez au moins un espace pour accepter la demande.'; aller('/admin'); }
+    $epc = (int)(brut('epc') === '1'); $ac = (int)(brut('academy') === '1'); $no = (int)(brut('noelys') === '1');
+    if (!$epc && !$ac && !$no) { $_SESSION['info'] = 'Cochez au moins un espace pour accepter la demande.'; aller('/admin'); }
     bdd()->beginTransaction();
-    sql('INSERT INTO comptes(email,nom,societe,tel,epc,academy,cree) VALUES(?,?,?,?,?,?,?)
-         ON CONFLICT(email) DO UPDATE SET epc=MAX(epc,excluded.epc), academy=MAX(academy,excluded.academy), actif=1', [$d['email'], $d['nom'], $d['societe'], $d['tel'], $epc, $ac, time()]);
+    sql('INSERT INTO comptes(email,nom,societe,tel,epc,academy,noelys,cree) VALUES(?,?,?,?,?,?,?,?)
+         ON CONFLICT(email) DO UPDATE SET epc=MAX(epc,excluded.epc), academy=MAX(academy,excluded.academy), noelys=MAX(noelys,excluded.noelys), actif=1', [$d['email'], $d['nom'], $d['societe'], $d['tel'], $epc, $ac, $no, time()]);
     sql("UPDATE demandes SET etat='acceptee', traite=? WHERE id=?", [time(), $d['id']]);
     $c = ligne('SELECT * FROM comptes WHERE email=?', [$d['email']]);
-    $l = $c['mdp'] ? null : lien($c['id'], 7 * JOUR);
+    $l = $c['mdp'] || $c['admin'] ? null : lien($c['id'], 7 * JOUR);
     bdd()->commit();
     $ok = courriel($c['email'], 'Votre accès Katapulse est ouvert', "Bonjour {$c['nom']},\n\nVotre demande d’accès est acceptée.\n\n"
-        . ($l ? "Choisissez votre mot de passe avec ce lien, valable 7 jours :\n$l" : "Connectez-vous avec votre mot de passe habituel :\n" . $config['adresse'] . '/connexion'));
+        . ($l ? "Choisissez votre mot de passe avec ce lien, valable 7 jours :\n$l" : "Connectez-vous ici :\n" . $config['adresse'] . '/connexion'));
     $_SESSION['info'] = 'Accès ouvert pour ' . e($c['nom']) . '. ' . ($ok ? 'Un e-mail lui a été envoyé.' : 'L’e-mail n’est pas parti.')
         . ($l ? ' Vous pouvez aussi lui transmettre ce lien vous-même, par WhatsApp par exemple :<code>' . e($l) . '</code>' : '');
     aller('/admin');
@@ -428,7 +462,7 @@ case '/admin/compte':
     if (!$c) aller('/admin');
     $info = 'Modification enregistrée.';
     switch (brut('choix')) {
-        case 'enregistrer': sql('UPDATE comptes SET epc=?, academy=? WHERE id=?', [(int)(brut('epc') === '1'), (int)(brut('academy') === '1'), $c['id']]); break;
+        case 'enregistrer': sql('UPDATE comptes SET epc=?, academy=?, noelys=? WHERE id=?', [(int)(brut('epc') === '1'), (int)(brut('academy') === '1'), (int)(brut('noelys') === '1'), $c['id']]); break;
         case 'suspendre': sql('UPDATE comptes SET actif=0, version=version+1 WHERE id=?', [$c['id']]); sql('DELETE FROM liens WHERE compte=?', [$c['id']]); $info = 'Compte suspendu.'; break;
         case 'retablir': sql('UPDATE comptes SET actif=1 WHERE id=?', [$c['id']]); $info = 'Compte rétabli.'; break;
         case 'supprimer':
