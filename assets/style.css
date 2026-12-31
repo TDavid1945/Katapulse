@@ -684,3 +684,4 @@ a.carte.act:hover{transform:translateY(-4px);box-shadow:0 18px 40px rgba(2,57,12
 .noe-acces h2{margin-top:0}.noe-acces .statut{margin:0;justify-self:start;grid-column:1/-1;font-size:15px}
 @media (max-width:900px){.noe-acces{grid-template-columns:1fr}.noe-duo{max-width:560px}}
 #application .note,#mises-a-jour .note,#composants .note{margin-top:28px}
+#video .note{margin-top:18px}
